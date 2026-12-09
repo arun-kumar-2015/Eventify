@@ -30,6 +30,7 @@ export default function LandingPageRenderer({
   const [openFaq, setOpenFaq] = useState(0);
 
   const theme = landingPage?.theme || {};
+  const templateName = landingPage?.templateName || 'modern-saas';
   const primaryColor = theme.primaryColor || '#4F46E5';
   const secondaryColor = theme.secondaryColor || '#0F172A';
   const accentColor = theme.accentColor || '#10B981';
@@ -38,6 +39,10 @@ export default function LandingPageRenderer({
   const textColor = theme.textColor || '#0F172A';
   const fontFamily = theme.fontFamily || 'Inter';
   const buttonRadius = theme.buttonRadius || 'rounded-lg';
+
+  const daysUntil = event?.eventDate
+    ? Math.max(0, Math.ceil((new Date(event.eventDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+    : null;
 
   const sections = (landingPage?.sections || []).filter((s) => s.enabled !== false);
   const galleryImages = landingPage?.galleryImages || [];
@@ -64,18 +69,23 @@ export default function LandingPageRenderer({
       case 'hero': {
         const heroBanner = resolveAssetUrl(data.bannerImage || event?.bannerUrl);
         const orgLogo = resolveAssetUrl(event?.logoUrl || organization?.logoUrl);
+        const isCentered = templateName === 'conference-bold';
+        const isMinimal = templateName === 'minimal-clean';
 
         return (
           <section
             key={section.id}
             style={{
-              background: heroBanner
+              background: isMinimal
+                ? surfaceColor
+                : heroBanner
                 ? undefined
                 : `linear-gradient(135deg, ${secondaryColor} 0%, ${primaryColor} 100%)`,
+              color: isMinimal ? textColor : '#FFFFFF',
             }}
-            className="relative overflow-hidden text-white"
+            className="relative overflow-hidden border-b border-slate-200/60"
           >
-            {heroBanner && (
+            {heroBanner && !isMinimal && (
               <>
                 <img
                   src={heroBanner}
@@ -91,8 +101,12 @@ export default function LandingPageRenderer({
               </>
             )}
 
-            <div className="relative max-w-5xl mx-auto px-5 sm:px-8 py-16 sm:py-24">
-              <div className="flex flex-wrap items-center gap-3 mb-6">
+            <div
+              className={`relative max-w-5xl mx-auto px-5 sm:px-8 py-16 sm:py-24 ${
+                isCentered ? 'text-center flex flex-col items-center' : ''
+              }`}
+            >
+              <div className={`flex flex-wrap items-center gap-3 mb-6 ${isCentered ? 'justify-center' : ''}`}>
                 {orgLogo && (
                   <img
                     src={orgLogo}
@@ -100,38 +114,85 @@ export default function LandingPageRenderer({
                     className="w-10 h-10 rounded-xl object-cover bg-white p-0.5 shadow-sm"
                   />
                 )}
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 backdrop-blur-sm border border-white/20">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
+                    isMinimal
+                      ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                      : 'bg-white/15 backdrop-blur-sm border border-white/20'
+                  }`}
+                >
                   <Sparkles className="w-3.5 h-3.5" />
                   {data.badge || `${event?.category} • Free Registration`}
                 </span>
+                {data.showCountdown !== false && daysUntil !== null && daysUntil > 0 && (
+                  <span
+                    className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${
+                      isMinimal
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : 'bg-emerald-500/20 text-emerald-200 border border-emerald-300/30'
+                    }`}
+                  >
+                    Starts in {daysUntil} {daysUntil === 1 ? 'day' : 'days'}
+                  </span>
+                )}
               </div>
 
               <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-3xl">
                 {data.heading || event?.title}
               </h1>
 
-              <p className="mt-4 text-base sm:text-lg text-white/85 max-w-2xl leading-relaxed">
+              <p
+                className={`mt-4 text-base sm:text-lg max-w-2xl leading-relaxed ${
+                  isMinimal ? 'opacity-80' : 'text-white/85'
+                }`}
+              >
                 {data.subheading || event?.description}
               </p>
 
-              <div className="mt-8 flex flex-wrap gap-3 text-sm text-white/95">
-                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 backdrop-blur-sm border border-white/15">
+              <div
+                className={`mt-8 flex flex-wrap gap-3 text-sm ${
+                  isMinimal ? 'text-slate-700' : 'text-white/95'
+                } ${isCentered ? 'justify-center' : ''}`}
+              >
+                <div
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border ${
+                    isMinimal
+                      ? 'bg-white border-slate-200 shadow-xs'
+                      : 'bg-white/10 backdrop-blur-sm border-white/15'
+                  }`}
+                >
                   <Calendar className="w-4 h-4" />
                   <span>{formattedDate}</span>
                 </div>
-                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 backdrop-blur-sm border border-white/15">
+                <div
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border ${
+                    isMinimal
+                      ? 'bg-white border-slate-200 shadow-xs'
+                      : 'bg-white/10 backdrop-blur-sm border-white/15'
+                  }`}
+                >
                   <Clock className="w-4 h-4" />
                   <span>
                     {event?.startTime} – {event?.endTime}
                   </span>
                 </div>
-                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 backdrop-blur-sm border border-white/15">
+                <div
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border ${
+                    isMinimal
+                      ? 'bg-white border-slate-200 shadow-xs'
+                      : 'bg-white/10 backdrop-blur-sm border-white/15'
+                  }`}
+                >
                   <MapPin className="w-4 h-4" />
                   <span>{event?.venue}</span>
                 </div>
               </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-4">
+              <div
+                className={`mt-8 flex flex-wrap items-center gap-4 ${
+                  isCentered ? 'justify-center' : ''
+                }`}
+              >
                 <button
                   type="button"
                   onClick={scrollToRegistration}
@@ -140,7 +201,7 @@ export default function LandingPageRenderer({
                 >
                   {data.ctaText || 'Register Now — Free'}
                 </button>
-                <span className="text-xs sm:text-sm text-white/80">
+                <span className={`text-xs sm:text-sm ${isMinimal ? 'text-slate-500' : 'text-white/80'}`}>
                   Organized by <strong>{organization?.name || event?.organizerName}</strong>
                 </span>
               </div>

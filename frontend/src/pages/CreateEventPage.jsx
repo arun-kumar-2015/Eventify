@@ -104,6 +104,10 @@ export default function CreateEventPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (step < 4) {
+      handleNext();
+      return;
+    }
     if (!validateStep(1) || !validateStep(2) || !validateStep(3)) return;
 
     setSubmitting(true);
@@ -469,6 +473,7 @@ export default function CreateEventPage() {
 
             {step < 4 ? (
               <button
+                key="wizard-next-btn"
                 type="button"
                 onClick={handleNext}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700"
@@ -477,6 +482,7 @@ export default function CreateEventPage() {
               </button>
             ) : (
               <button
+                key="wizard-submit-btn"
                 type="submit"
                 disabled={submitting}
                 className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-60"

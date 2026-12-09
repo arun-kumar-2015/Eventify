@@ -45,8 +45,16 @@ const protect = async (req, res, next) => {
 
     if (decoded.role === 'organization') {
       const user = await User.findById(decoded.id);
-      if (!user || !user.isActive) {
-        return next(new AppError('User account not found or deactivated.', 401));
+      if (!user) {
+        return next(new AppError('User account not found.', 401));
+      }
+      if (!user.isActive) {
+        return next(
+          new AppError(
+            'Your organization account has been deactivated by the platform administrator.',
+            403
+          )
+        );
       }
 
       const organization = await Organization.findById(user.organizationId);

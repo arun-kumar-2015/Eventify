@@ -25,7 +25,8 @@ let createdRegId;
 describe('Eventify Full Acceptance & Security Test Suite', () => {
   before(async () => {
     mongod = await MongoMemoryServer.create();
-    await mongoose.connect(mongod.getUri());
+    await mongoose.connect(mongod.getUri(), { dbName: 'eventify' });
+    assert.equal(mongoose.connection.name, 'eventify');
     await ensureDefaultAdmin();
   });
 
@@ -356,5 +357,77 @@ describe('Eventify Full Acceptance & Security Test Suite', () => {
     // Public route now returns 404
     const afterTakedown = await request(app).get(`/api/public/events/${eventASlug}`);
     assert.equal(afterTakedown.status, 404);
+
+    // Registration deadline enforcement on a separate event
+    const futureDate = new Date();
+    futureDate.setDate(futureDate.getDate() + 10);
+    const pastDeadline = new Date();
+    pastDeadline.setDate(pastDeadline.getDate() - 1);
+
+    const deadlineEventRes = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${orgAToken}`)
+      .send({
+        title: 'Closed Deadline Workshop',
+        description: 'Testing deadline enforcement.',
+        category: 'Workshop',
+        eventDate: futureDate.toISOString(),
+        startTime: '10:00 AM',
+        endTime: '12:00 PM',
+        mode: 'online',
+        venue: 'Zoom',
+        organizerName: 'Alpha Host',
+        contactEmail: 'alpha@techguild.org',
+        contactPhone: '+91 9876543210',
+        registrationEndDate: pastDeadline.toISOString(),
+      });
+    assert.equal(deadlineEventRes.status, 201);
+    const dSlug = deadlineEventRes.body.event.slug;
+    const dId = deadlineEventRes.body.event._id;
+    const dTicketId = deadlineEventRes.body.ticketCategories[0]._id;
+
+    await request(app)
+      .patch(`/api/events/${dId}/status`)
+      .set('Authorization', `Bearer ${orgAToken}`)
+      .send({ status: 'published' });
+
+    const expiredAttempt = await request(app)
+      .post(`/api/public/events/${dSlug}/register`)
+      .send({
+        ticketCategoryId: dTicketId,
+        responses: { full_name: 'Late Visitor', email: 'late@example.com', phone: '+91 9999999999' },
+      });
+    assert.equal(expiredAttempt.status, 400);
+
+    // Edit & delete event check
+    const editRes = await request(app)
+      .put(`/api/events/${dId}`)
+      .set('Authorization', `Bearer ${orgAToken}`)
+      .send({ title: 'Updated Deadline Workshop' });
+    assert.equal(editRes.status, 200);
+    assert.equal(editRes.body.event.title, 'Updated Deadline Workshop');
+
+    const delRes = await request(app)
+      .delete(`/api/events/${dId}`)
+      .set('Authorization', `Bearer ${orgAToken}`);
+    assert.equal(delRes.status, 200);
+
+    // Admin deactivates Organization B -> Org B cannot log in or access dashboard
+    const orgsList = await request(app)
+      .get('/api/admin/organizations?search=Beta')
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.equal(orgsList.status, 200);
+    const orgBId = orgsList.body.organizations[0]._id;
+
+    const deactRes = await request(app)
+      .patch(`/api/admin/organizations/${orgBId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ isActive: false });
+    assert.equal(deactRes.status, 200);
+
+    const orgBBlocked = await request(app)
+      .get('/api/organizations/dashboard')
+      .set('Authorization', `Bearer ${orgBToken}`);
+    assert.equal(orgBBlocked.status, 403);
   });
 });

@@ -7,7 +7,9 @@ const connectDB = async () => {
   }
 
   mongoose.set('strictQuery', true);
-  const conn = await mongoose.connect(uri);
+  const conn = await mongoose.connect(uri, {
+    dbName: process.env.MONGODB_DB_NAME || 'eventify',
+  });
   console.log(`MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
   return conn;
 };

@@ -9,12 +9,14 @@ import { PageLoader } from './ui/Spinner';
 export default function EventParticipantsTab({ event, ticketCategories = [], onStatsLoaded }) {
   const toast = useToast();
   const [participants, setParticipants] = useState([]);
+  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
     search: '',
     ticketCategoryId: 'all',
     startDate: '',
     endDate: '',
+    page: 1,
   });
   const [selected, setSelected] = useState(null);
 
@@ -23,6 +25,7 @@ export default function EventParticipantsTab({ event, ticketCategories = [], onS
     try {
       const res = await api.get(`/events/${event._id}/participants`, { params: filters });
       setParticipants(res.data.participants || []);
+      setPagination(res.data.pagination || { page: 1, pages: 1, total: 0 });
       onStatsLoaded?.(res.data.stats);
     } catch {
       toast.error('Failed to load event participants.');
@@ -159,6 +162,32 @@ export default function EventParticipantsTab({ event, ticketCategories = [], onS
               </tbody>
             </table>
           </div>
+          {pagination.total > 0 && (
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+              <span>
+                Page <strong>{pagination.page}</strong> of <strong>{pagination.pages}</strong> (
+                {pagination.total} matching)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={pagination.page <= 1}
+                  onClick={() => setFilters({ ...filters, page: filters.page - 1 })}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={pagination.page >= pagination.pages}
+                  onClick={() => setFilters({ ...filters, page: filters.page + 1 })}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

@@ -177,6 +177,26 @@ export default function AdminOrganizationsPage() {
                 <p className="text-lg font-bold">{detailModal.totalRegistrations}</p>
               </div>
             </div>
+            {detailModal.events.length > 0 && (
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                  Events by this Organization
+                </p>
+                <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl max-h-56 overflow-y-auto">
+                  {detailModal.events.map((ev) => (
+                    <div key={ev._id} className="px-3.5 py-2.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900 truncate">{ev.title}</p>
+                        <p className="text-xs text-slate-500">
+                          {new Date(ev.eventDate).toLocaleDateString()} &bull; {ev.registrationCount || 0} registered
+                        </p>
+                      </div>
+                      <StatusBadge status={ev.status} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </Modal>

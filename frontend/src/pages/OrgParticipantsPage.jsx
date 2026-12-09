@@ -11,12 +11,16 @@ export default function OrgParticipantsPage() {
   const toast = useToast();
   const [participants, setParticipants] = useState([]);
   const [events, setEvents] = useState([]);
+  const [ticketCategories, setTicketCategories] = useState([]);
+  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
     search: '',
     eventId: 'all',
+    ticketCategoryId: 'all',
     startDate: '',
     endDate: '',
+    page: 1,
   });
   const [selectedParticipant, setSelectedParticipant] = useState(null);
 
@@ -26,6 +30,8 @@ export default function OrgParticipantsPage() {
       const res = await api.get('/organizations/participants', { params: filters });
       setParticipants(res.data.participants || []);
       setEvents(res.data.events || []);
+      setTicketCategories(res.data.ticketCategories || []);
+      setPagination(res.data.pagination || { page: 1, pages: 1, total: 0 });
     } catch {
       toast.error('Failed to load participants.');
     } finally {
@@ -92,20 +98,22 @@ export default function OrgParticipantsPage() {
         </div>
 
         {/* Filters */}
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-card grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-card grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={filters.search}
-              onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+              onChange={(e) => setFilters({ ...filters, search: e.target.value, page: 1 })}
               placeholder="Search name, email, phone, ID..."
               className="w-full pl-10 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
             />
           </div>
           <select
             value={filters.eventId}
-            onChange={(e) => setFilters({ ...filters, eventId: e.target.value })}
+            onChange={(e) =>
+              setFilters({ ...filters, eventId: e.target.value, ticketCategoryId: 'all', page: 1 })
+            }
             className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
           >
             <option value="all">All Events</option>
@@ -115,17 +123,31 @@ export default function OrgParticipantsPage() {
               </option>
             ))}
           </select>
+          <select
+            value={filters.ticketCategoryId}
+            onChange={(e) => setFilters({ ...filters, ticketCategoryId: e.target.value, page: 1 })}
+            className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+          >
+            <option value="all">All Ticket Categories</option>
+            {ticketCategories
+              .filter((t) => filters.eventId === 'all' || String(t.eventId) === filters.eventId)
+              .map((t) => (
+                <option key={t._id} value={t._id}>
+                  {t.name}
+                </option>
+              ))}
+          </select>
           <input
             type="date"
             value={filters.startDate}
-            onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
+            onChange={(e) => setFilters({ ...filters, startDate: e.target.value, page: 1 })}
             className="px-3 py-2 text-sm border border-slate-200 rounded-xl"
             title="From registration date"
           />
           <input
             type="date"
             value={filters.endDate}
-            onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
+            onChange={(e) => setFilters({ ...filters, endDate: e.target.value, page: 1 })}
             className="px-3 py-2 text-sm border border-slate-200 rounded-xl"
             title="To registration date"
           />
@@ -189,6 +211,32 @@ export default function OrgParticipantsPage() {
                 </tbody>
               </table>
             </div>
+            {pagination.total > 0 && (
+              <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+                <span>
+                  Showing page <strong>{pagination.page}</strong> of{' '}
+                  <strong>{pagination.pages}</strong> ({pagination.total} total)
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={pagination.page <= 1}
+                    onClick={() => setFilters({ ...filters, page: filters.page - 1 })}
+                    className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pagination.page >= pagination.pages}
+                    onClick={() => setFilters({ ...filters, page: filters.page + 1 })}
+                    className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

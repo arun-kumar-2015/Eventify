@@ -179,17 +179,78 @@ npm test
 
 ## Deployment Guide (Vercel + Render + MongoDB Atlas)
 
-1. **MongoDB Atlas**: Create a free M0 cluster, whitelist Render IPs (`0.0.0.0/0` or specific outbound IPs), and copy the `MONGODB_URI` connection string.
+1. **MongoDB Atlas**: Create a free M0 cluster, whitelist Render outbound IPs (`0.0.0.0/0`), and copy the `MONGODB_URI` connection string. The backend enforces `dbName: 'eventify'` automatically via `MONGODB_DB_NAME`.
 2. **Backend on Render**:
-   - Create a **Web Service** pointing to `backend/` as Root Directory.
-   - Build Command: `npm install`
-   - Start Command: `npm start`
-   - Configure all `backend/.env` variables (`MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL=https://your-frontend.vercel.app`, Cloudinary, SMTP).
+   - A ready-to-use `render.yaml` blueprint is included at the repository root (Root Directory: `backend`, Build: `npm install`, Start: `npm start`, Health Check: `/api/health`).
+   - Configure `MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL=https://your-frontend.vercel.app`, Cloudinary, and SMTP variables in Render's Environment tab.
 3. **Frontend on Vercel**:
    - Import the repo pointing to `frontend/` as Root Directory.
    - Framework Preset: `Vite` (Build: `npm run build`, Output: `dist`).
    - Set `VITE_API_URL=https://your-backend.onrender.com/api`.
    - `frontend/vercel.json` handles client-side React Router rewrites automatically.
+
+---
+
+## REST API Documentation
+
+All protected routes require `Authorization: Bearer <token>`.
+
+### Authentication (`/api/auth`)
+- `POST /api/auth/register` — Register organization + owner user (`multipart/form-data` with optional `logo` image)
+- `POST /api/auth/login` — Organization login (returns JWT + organization profile)
+- `POST /api/auth/admin/login` — Isolated administrator login (returns admin JWT)
+- `GET /api/auth/me` — Verify session and return current user/organization or admin
+- `POST /api/auth/logout` — Logout endpoint
+
+### Organization (`/api/organizations`)
+- `GET /api/organizations/dashboard` — Organization stats (`totalEvents`, `activeEvents`, `totalRegistrations`), upcoming/past events, recent registrations
+- `GET /api/organizations/profile` — Get organization profile
+- `PUT /api/organizations/profile` — Update organization profile & logo
+- `GET /api/organizations/participants` — List participants across org events (supports `search`, `eventId`, `ticketCategoryId`, `startDate`, `endDate`, `page`)
+- `GET /api/organizations/participants/export` — Download CSV export of filtered participants
+
+### Events, Builders, Tickets & Event Participants (`/api/events`)
+Every `:id` / `:eventId` route enforces `verifyEventOwnership` on the backend.
+- `GET /api/events` — List events owned by the authenticated organization
+- `POST /api/events` — Create event (multipart `banner` & `logo`), auto-initializing default Landing Page, Registration Form, and starter General Pass
+- `GET /api/events/:id` — Get event + landing page + registration form + ticket categories
+- `PUT /api/events/:id` — Update event details & media
+- `PATCH /api/events/:id/status` — Change status (`draft`, `published`, `closed`, `cancelled`)
+- `DELETE /api/events/:id` — Delete event and cascade-clean associated records
+- `GET / PUT /api/events/:eventId/landing-page` — Fetch or save Landing Page theme, template, gallery, and ordered sections
+- `GET / PUT /api/events/:eventId/registration-form` — Fetch or save dynamic form fields
+- `GET / POST /api/events/:eventId/tickets` — List or create free ticket categories (`price: 0`)
+- `PUT / DELETE /api/events/:eventId/tickets/:ticketId` — Update or delete ticket category
+- `PUT /api/events/:eventId/tickets/settings` — Update `maxRegistrationLimit`, `registrationStartDate`, `registrationEndDate`
+- `GET /api/events/:eventId/participants` — Search/filter participants + category & timeline analytics
+- `GET /api/events/:eventId/participants/export` — Download RFC-4180 CSV with dynamic form columns
+- `GET /api/participants/:id` — Get complete participant submission & QR code (org-scoped)
+- `POST /api/uploads/image` — Upload image to Cloudinary or local `/uploads` fallback
+
+### Public Event & Registration (`/api/public`)
+- `GET /api/public/events` — List published events from active organizations
+- `GET /api/public/events/:slug` — Public event landing page, form schema, ticket categories & remaining seats
+- `POST /api/public/events/:slug/register` — Dynamic validation, duplicate email check, atomic capacity reservation, QR pass + email dispatch
+- `GET /api/public/registrations/:registrationId` — Retrieve confirmation details & QR pass
+
+### Platform Admin (`/api/admin`, requires Admin JWT)
+- `GET /api/admin/stats` — Total/active organizations, total/published events, total registrations
+- `GET /api/admin/organizations` — List/search all organizations with counts
+- `GET /api/admin/organizations/:id` — Organization details & hosted events
+- `PATCH /api/admin/organizations/:id/status` — Activate or deactivate organization
+- `GET /api/admin/events` — List/search all platform events
+- `PATCH /api/admin/events/:id/takedown` — Take down or restore events
+
+---
+
+## 3–5 Minute Demo Video Script
+
+1. **0:00–0:40 | Organization Signup & Dashboard:** Visit `/register`, sign up an organization with logo upload, and land on `/dashboard` showing live database statistics.
+2. **0:40–1:25 | 4-Step Event Creation:** Click **Quick Create Event**, complete Basic Details, Location, Organizer Info, and upload a Banner in Step 4.
+3. **1:25–2:20 | Landing Page Builder:** In the Event Workspace, switch templates (`Conference Bold`), change colors/fonts, edit the Hero heading, add/reorder sections with Move Up/Down, preview Desktop & Mobile views, and click **Save Landing Page**.
+4. **2:20–2:55 | Dynamic Form Builder & Tickets:** Open **Registration Form**, add a custom required Dropdown/Checkbox field and save. Open **Tickets & Capacity**, create a free `VIP Pass` with limited quantity, and click **Publish Event**.
+5. **2:55–3:45 | Unauthenticated Visitor Registration & QR Ticket:** Open `/event/<slug>` in an incognito/logged-out window, select `VIP Pass`, submit the dynamic form, view the confirmation screen with Registration ID & QR code, and download the PNG ticket.
+6. **3:45–4:30 | Participant Management, CSV Export & Admin Console:** Log back in as the organization, search/filter participants, inspect submitted responses, export CSV, then log into `/admin/login` to demonstrate platform-wide oversight.
 
 ---
 

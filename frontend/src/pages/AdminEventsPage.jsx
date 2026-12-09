@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Search, ShieldAlert, RotateCcw } from 'lucide-react';
 import AdminLayout from '../layouts/AdminLayout';
 import StatusBadge from '../components/ui/StatusBadge';
-import ConfirmDialog from '../components/ui/ConfirmDialog';
-import { PageLoader } from '../components/ui/Spinner';
+import Modal from '../components/ui/Modal';
+import { PageLoader, Spinner } from '../components/ui/Spinner';
 import { useToast } from '../context/ToastContext';
 import api from '../services/api';
 
@@ -14,6 +14,7 @@ export default function AdminEventsPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [targetEvent, setTargetEvent] = useState(null);
+  const [takedownReason, setTakedownReason] = useState('');
   const [processing, setProcessing] = useState(false);
 
   const loadEvents = async () => {
@@ -40,12 +41,14 @@ export default function AdminEventsPage() {
       const action = targetEvent.status === 'taken_down' ? 'restore' : 'takedown';
       await api.patch(`/admin/events/${targetEvent._id}/takedown`, {
         action,
-        reason: 'Taken down by administrator during moderation review.',
+        reason:
+          takedownReason.trim() || 'Taken down by administrator during moderation review.',
       });
       toast.success(
         action === 'takedown' ? 'Event taken down from public access.' : 'Event restored to draft.'
       );
       setTargetEvent(null);
+      setTakedownReason('');
       loadEvents();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Action failed.');
@@ -147,22 +150,66 @@ export default function AdminEventsPage() {
         )}
       </div>
 
-      <ConfirmDialog
+      <Modal
         isOpen={Boolean(targetEvent)}
-        onClose={() => setTargetEvent(null)}
-        onConfirm={handleConfirmAction}
-        loading={processing}
-        variant={targetEvent?.status === 'taken_down' ? 'primary' : 'danger'}
+        onClose={() => {
+          setTargetEvent(null);
+          setTakedownReason('');
+        }}
         title={
           targetEvent?.status === 'taken_down' ? 'Restore Event to Draft?' : 'Take Down Event?'
         }
-        message={
-          targetEvent?.status === 'taken_down'
-            ? `Restoring "${targetEvent?.title}" moves it back to Draft status.`
-            : `Taking down "${targetEvent?.title}" immediately removes its public page and prevents the organization from republishing it.`
-        }
-        confirmText={targetEvent?.status === 'taken_down' ? 'Restore Event' : 'Take Down Event'}
-      />
+        size="sm"
+      >
+        {targetEvent && (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600 leading-relaxed">
+              {targetEvent.status === 'taken_down'
+                ? `Restoring "${targetEvent.title}" moves it back to Draft status.`
+                : `Taking down "${targetEvent.title}" immediately removes its public page and prevents the organization from republishing it.`}
+            </p>
+            {targetEvent.status !== 'taken_down' && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Moderation Reason (Optional)
+                </label>
+                <textarea
+                  rows={3}
+                  value={takedownReason}
+                  onChange={(e) => setTakedownReason(e.target.value)}
+                  placeholder="Enter reason for taking down this event..."
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                />
+              </div>
+            )}
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setTargetEvent(null);
+                  setTakedownReason('');
+                }}
+                className="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={processing}
+                onClick={handleConfirmAction}
+                className={`px-4 py-2 text-sm font-semibold rounded-lg text-white inline-flex items-center gap-2 ${
+                  targetEvent.status === 'taken_down'
+                    ? 'bg-indigo-600 hover:bg-indigo-700'
+                    : 'bg-rose-600 hover:bg-rose-700'
+                }`}
+              >
+                {processing && <Spinner size="sm" className="text-white" />}
+                {targetEvent.status === 'taken_down' ? 'Restore Event' : 'Take Down Event'}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </AdminLayout>
   );
 }

@@ -38,7 +38,20 @@ import EventParticipantsTab from '../components/EventParticipantsTab';
 import { PageLoader, Spinner } from '../components/ui/Spinner';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import api from '../services/api';
+import api, { resolveAssetUrl } from '../services/api';
+
+const EVENT_CATEGORIES = [
+  'Conference',
+  'Workshop',
+  'Hackathon',
+  'Tech Fest',
+  'Seminar',
+  'Webinar',
+  'Networking',
+  'Cultural',
+  'Sports',
+  'Other',
+];
 
 const TABS = [
   { id: 'overview', label: 'Analytics & Publishing', icon: BarChart3 },
@@ -163,17 +176,17 @@ export default function EventManagePage() {
     }
   };
 
-  const handleBannerUpload = async (file) => {
+  const handleMediaUpload = async (field, file) => {
     try {
       const fd = new FormData();
-      fd.append('banner', file);
+      fd.append(field, file);
       const res = await api.put(`/events/${event._id}`, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       setEvent(res.data.event);
-      toast.success('Event banner updated.');
+      toast.success(`Event ${field} updated.`);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Banner upload failed.');
+      toast.error(err.response?.data?.message || `${field} upload failed.`);
     }
   };
 
@@ -434,23 +447,62 @@ export default function EventManagePage() {
             onSubmit={handleSaveDetails}
             className="bg-white rounded-2xl border border-slate-200 shadow-card p-6 sm:p-8 max-w-3xl space-y-5"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="text-lg font-bold text-slate-900">Edit Event Details</h3>
-              <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-                <Upload className="w-3.5 h-3.5" /> Upload New Banner
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) handleBannerUpload(f);
-                  }}
-                />
-              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                  <Upload className="w-3.5 h-3.5" /> Upload Banner
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleMediaUpload('banner', f);
+                    }}
+                  />
+                </label>
+                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                  <Upload className="w-3.5 h-3.5" /> Upload Logo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleMediaUpload('logo', f);
+                    }}
+                  />
+                </label>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {(event.bannerUrl || event.logoUrl) && (
+              <div className="flex flex-wrap items-center gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                {event.bannerUrl && (
+                  <div>
+                    <p className="text-[11px] font-semibold text-slate-500 mb-1">Current Banner</p>
+                    <img
+                      src={resolveAssetUrl(event.bannerUrl)}
+                      alt="Event banner"
+                      className="h-20 w-40 object-cover rounded-lg border border-slate-200"
+                    />
+                  </div>
+                )}
+                {event.logoUrl && (
+                  <div>
+                    <p className="text-[11px] font-semibold text-slate-500 mb-1">Current Logo</p>
+                    <img
+                      src={resolveAssetUrl(event.logoUrl)}
+                      alt="Event logo"
+                      className="h-20 w-20 object-cover rounded-lg border border-slate-200 bg-white"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">Event Name</label>
                 <input
@@ -460,6 +512,20 @@ export default function EventManagePage() {
                   onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
                 />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Category</label>
+                <select
+                  value={editForm.category}
+                  onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white"
+                >
+                  {EVENT_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -543,6 +609,21 @@ export default function EventManagePage() {
                 />
               </div>
             </div>
+
+            {(editForm.mode === 'online' || editForm.mode === 'hybrid') && (
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Online Meeting / Stream Link
+                </label>
+                <input
+                  type="url"
+                  value={editForm.onlineLink || ''}
+                  onChange={(e) => setEditForm({ ...editForm, onlineLink: e.target.value })}
+                  placeholder="https://meet.google.com/..."
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                />
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>

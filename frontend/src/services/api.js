@@ -29,12 +29,13 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      const isAuthEndpoint = error.config?.url?.includes('/auth/');
-      if (!isAuthEndpoint) {
-        localStorage.removeItem('eventify_token');
-        localStorage.removeItem('eventify_user');
-      }
+    const status = error.response?.status;
+    const msg = String(error.response?.data?.message || '').toLowerCase();
+    const isAuthEndpoint = error.config?.url?.includes('/auth/');
+    if (!isAuthEndpoint && (status === 401 || (status === 403 && msg.includes('deactivated')))) {
+      localStorage.removeItem('eventify_token');
+      localStorage.removeItem('eventify_user');
+      localStorage.removeItem('eventify_org');
     }
     return Promise.reject(error);
   }

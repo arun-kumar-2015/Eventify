@@ -204,6 +204,26 @@ export default function LandingPageBuilder({
           </label>
         </div>
 
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-1">
+            Section Label (Editor Title)
+          </label>
+          <input
+            type="text"
+            value={selectedSection.title || ''}
+            onChange={(e) => {
+              const title = e.target.value;
+              setConfig((prev) => ({
+                ...prev,
+                sections: prev.sections.map((s) =>
+                  s.id === selectedSectionId ? { ...s, title } : s
+                ),
+              }));
+            }}
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+          />
+        </div>
+
         {/* Common heading */}
         {d.heading !== undefined && (
           <div>
@@ -685,11 +705,40 @@ export default function LandingPageBuilder({
           >
             {/* Theme & Appearance */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4">
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Palette className="w-4 h-4 text-indigo-600" />
-                Appearance, Colors & Typography
-              </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <Palette className="w-4 h-4 text-indigo-600" />
+                  Template, Colors & Appearance
+                </h3>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  Landing Page Template
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'modern-saas', label: 'Modern SaaS' },
+                    { id: 'conference-bold', label: 'Conference Bold' },
+                    { id: 'minimal-clean', label: 'Minimal Clean' },
+                  ].map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => setConfig((prev) => ({ ...prev, templateName: tpl.id }))}
+                      className={`px-2.5 py-2 rounded-xl border text-xs font-semibold transition-all ${
+                        config.templateName === tpl.id
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      {tpl.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                     Primary Color
@@ -703,7 +752,7 @@ export default function LandingPageBuilder({
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                    Hero / Dark Accent
+                    Hero Accent
                   </label>
                   <input
                     type="color"
@@ -720,6 +769,39 @@ export default function LandingPageBuilder({
                     type="color"
                     value={config.theme.accentColor || '#10B981'}
                     onChange={(e) => updateTheme('accentColor', e.target.value)}
+                    className="w-full h-9 rounded-lg border border-slate-200 cursor-pointer"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Background
+                  </label>
+                  <input
+                    type="color"
+                    value={config.theme.backgroundColor || '#FFFFFF'}
+                    onChange={(e) => updateTheme('backgroundColor', e.target.value)}
+                    className="w-full h-9 rounded-lg border border-slate-200 cursor-pointer"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Surface Alt
+                  </label>
+                  <input
+                    type="color"
+                    value={config.theme.surfaceColor || '#F8FAFC'}
+                    onChange={(e) => updateTheme('surfaceColor', e.target.value)}
+                    className="w-full h-9 rounded-lg border border-slate-200 cursor-pointer"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Text Color
+                  </label>
+                  <input
+                    type="color"
+                    value={config.theme.textColor || '#0F172A'}
+                    onChange={(e) => updateTheme('textColor', e.target.value)}
                     className="w-full h-9 rounded-lg border border-slate-200 cursor-pointer"
                   />
                 </div>
