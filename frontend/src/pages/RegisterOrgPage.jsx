@@ -67,7 +67,13 @@ export default function RegisterOrgPage() {
       toast.success('Organization account created! Welcome to Eventify.');
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to register organization.');
+      if (!err.response || err.response.status === 404 || err.response.status === 405 || err.response.status >= 502) {
+        setError(
+          'Cannot reach the Eventify backend API. Ensure the backend server is running and VITE_API_URL is configured.'
+        );
+      } else {
+        setError(err.response?.data?.message || 'Failed to register organization.');
+      }
     } finally {
       setSubmitting(false);
     }
